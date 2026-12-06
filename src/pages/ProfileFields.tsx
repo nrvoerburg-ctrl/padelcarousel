@@ -151,7 +151,7 @@ export function CompleteProfileScreen({
       <div className="photohead small" style={{ backgroundImage: `url(${PHOTOS.net})` }}>
         <div>
           <div className="eyebrow">{APP_NAME}</div>
-          <h1>Nog even je gegevens</h1>
+          <h1>Welkom! Nog een paar vragen</h1>
         </div>
       </div>
       <form className="card form" onSubmit={submit}>

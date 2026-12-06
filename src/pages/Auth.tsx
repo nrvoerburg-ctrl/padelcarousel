@@ -1,8 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { errorText, supabase } from '../lib/supabase';
 import { APP_NAME, DONATION, PHOTOS, SPIRIT, TAGLINE } from '../lib/brand';
-import { emptyForm, ProfileFields, validateForm, type ProfileForm } from './ProfileFields';
-import { normalizePhone } from '../logic/profile';
 
 type Mode = 'login' | 'signup' | 'forgot';
 
@@ -11,7 +9,6 @@ export function AuthScreen() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [profile, setProfile] = useState<ProfileForm>(emptyForm());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
@@ -23,8 +20,6 @@ export function AuthScreen() {
     try {
       if (mode === 'signup') {
         if (name.trim().length < 2) throw new Error('Vul je naam in.');
-        const problem = validateForm(profile);
-        if (problem) throw new Error(problem);
       }
       setBusy(true);
       if (mode === 'login') {
@@ -35,13 +30,7 @@ export function AuthScreen() {
           email: email.trim(),
           password,
           options: {
-            data: {
-              name: name.trim(),
-              phone: normalizePhone(profile.phone),
-              member: String(profile.member),
-              level: String(profile.level),
-              note: profile.note.trim(),
-            },
+            data: { name: name.trim() },
             emailRedirectTo: window.location.origin,
           },
         });
@@ -119,7 +108,6 @@ export function AuthScreen() {
               />
             </label>
           )}
-          {mode === 'signup' && <ProfileFields value={profile} onChange={setProfile} />}
           {error && <div className="alert error">{error}</div>}
           {info && <div className="alert ok">{info}</div>}
           <button className="btn primary block" disabled={busy}>
