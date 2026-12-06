@@ -32,7 +32,7 @@ Als beheerder kun je ook scores corrigeren (tab Uitslagen), banen wijzigen en de
 
 1. Open je project in [Supabase](https://supabase.com/dashboard).
 2. Ga naar **SQL Editor → New query**, plak de inhoud van `supabase/schema.sql` en klik **Run**.
-   Doe daarna hetzelfde met elk bestand in `supabase/migrations/`, op volgorde (`002_spelersprofiel.sql`, `003_spelerslijst_beheer.sql`).
+   Doe daarna hetzelfde met elk bestand in `supabase/migrations/`, op volgorde (`002_spelersprofiel.sql`, `003_spelerslijst_beheer.sql`, `004_beheerders_beheren.sql`).
 3. Ga naar **Authentication → Sign In / Providers → Email** en zet **Confirm email** uit. Dan kunnen spelers direct na het aanmaken van hun account inloggen. De ingebouwde mailservice van Supabase verstuurt maar heel weinig mails per uur, dus anders loop je vast als veel mensen tegelijk een account maken.
 4. Ga naar **Project Settings → API Keys** en noteer de **Project URL** en de **Publishable key** (of de *anon public key*).
 
@@ -48,7 +48,7 @@ Als beheerder kun je ook scores corrigeren (tab Uitslagen), banen wijzigen en de
 
 1. Zet in Supabase onder **Authentication → URL Configuration** de **Site URL** op je Vercel-adres. Dat is nodig voor de link bij "wachtwoord vergeten".
 2. Open de app en maak een account met **nr.voerburg@gmail.com**. Dat adres is beheerder; je ziet dan het tabblad **Beheer** en de knop **+ Nieuw toernooi**.
-   Extra beheerders voeg je toe via SQL: `insert into admins (email) values ('iemand@voorbeeld.nl');`
+   Extra beheerders maak je in de app: pagina **Spelers** → bij de speler op **Maak beheerder**.
 
 ## Let op: de gratis database "slaapt"
 

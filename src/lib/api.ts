@@ -149,3 +149,15 @@ export interface AdminPlayer {
 export async function loadAdminPlayers(): Promise<AdminPlayer[]> {
   return must(await supabase.rpc('admin_players')) as AdminPlayer[];
 }
+
+export async function loadAdminEmails(): Promise<Set<string>> {
+  const res = await supabase.from('admins').select('email');
+  if (res.error) throw res.error;
+  return new Set((res.data as { email: string }[]).map((a) => a.email.toLowerCase()));
+}
+
+export async function setAdmin(email: string, on: boolean) {
+  const e = email.trim().toLowerCase();
+  if (on) must(await supabase.from('admins').insert({ email: e }));
+  else must(await supabase.from('admins').delete().eq('email', e));
+}

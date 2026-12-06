@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { loadAdminPlayers, type AdminPlayer } from '../lib/api';
-import { errorText } from '../lib/supabase';
+import { loadAdminEmails, loadAdminPlayers, setAdmin, type AdminPlayer } from '../lib/api';
+import { errorText, supabase } from '../lib/supabase';
 import { formatLevel, formatPhone } from '../logic/profile';
 import { CopyButton } from './shared';
 
@@ -8,12 +8,34 @@ export function Players() {
   const [players, setPlayers] = useState<AdminPlayer[] | null>(null);
   const [error, setError] = useState('');
   const [q, setQ] = useState('');
+  const [admins, setAdmins] = useState<Set<string> | null>(null);
+  const [myEmail, setMyEmail] = useState('');
+  const [adminError, setAdminError] = useState('');
+
+  const loadAdmins = () =>
+    loadAdminEmails()
+      .then(setAdmins)
+      .catch(() => setAdmins(null));
 
   useEffect(() => {
     loadAdminPlayers()
       .then(setPlayers)
       .catch((e) => setError(errorText(e)));
+    loadAdmins();
+    supabase.auth.getSession().then(({ data }) => setMyEmail((data.session?.user.email ?? '').toLowerCase()));
   }, []);
+
+  async function toggleAdmin(p: AdminPlayer, on: boolean) {
+    const verb = on ? `${p.name} beheerder maken? Diegene kan dan toernooien aanmaken en alle spelersgegevens zien.` : `Beheerrechten van ${p.name} intrekken?`;
+    if (!window.confirm(verb)) return;
+    setAdminError('');
+    try {
+      await setAdmin(p.email, on);
+      await loadAdmins();
+    } catch (e) {
+      setAdminError(errorText(e));
+    }
+  }
 
   const shown = useMemo(() => {
     if (!players) return [];
@@ -59,6 +81,10 @@ export function Players() {
           <CopyButton text={phones.join('\n')} label={`Kopieer ${phones.length} 06-nummers`} />
         </div>
       </div>
+      {admins === null && (
+        <div className="alert error">Beheerders toevoegen kan pas na update 004 in Supabase (zie README).</div>
+      )}
+      {adminError && <div className="alert error">{adminError}</div>}
       <div className="stack">
         {shown.map((p) => (
           <div className="card playercard" key={p.id}>
@@ -76,6 +102,24 @@ export function Players() {
               </span>
             </div>
             {p.note && <div className="pnote">“{p.note}”</div>}
+            {admins && (
+              <div className="row">
+                {admins.has(p.email.toLowerCase()) ? (
+                  <>
+                    <span className="badge me">beheerder</span>
+                    {p.email.toLowerCase() !== myEmail && (
+                      <button className="link small" onClick={() => toggleAdmin(p, false)}>
+                        rechten intrekken
+                      </button>
+                    )}
+                  </>
+                ) : (
+                  <button className="link small" onClick={() => toggleAdmin(p, true)}>
+                    Maak beheerder
+                  </button>
+                )}
+              </div>
+            )}
           </div>
         ))}
         {shown.length === 0 && <div className="card muted">Geen spelers gevonden.</div>}
