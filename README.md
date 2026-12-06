@@ -32,7 +32,7 @@ Als beheerder kun je ook scores corrigeren (tab Uitslagen), banen wijzigen en de
 
 1. Open je project in [Supabase](https://supabase.com/dashboard).
 2. Ga naar **SQL Editor → New query**, plak de inhoud van `supabase/schema.sql` en klik **Run**.
-   Doe daarna hetzelfde met elk bestand in `supabase/migrations/`, op volgorde (bijv. `002_spelersprofiel.sql`).
+   Doe daarna hetzelfde met elk bestand in `supabase/migrations/`, op volgorde (`002_spelersprofiel.sql`, `003_spelerslijst_beheer.sql`).
 3. Ga naar **Authentication → Sign In / Providers → Email** en zet **Confirm email** uit. Dan kunnen spelers direct na het aanmaken van hun account inloggen. De ingebouwde mailservice van Supabase verstuurt maar heel weinig mails per uur, dus anders loop je vast als veel mensen tegelijk een account maken.
 4. Ga naar **Project Settings → API Keys** en noteer de **Project URL** en de **Publishable key** (of de *anon public key*).
 

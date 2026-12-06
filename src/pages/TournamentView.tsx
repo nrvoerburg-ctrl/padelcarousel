@@ -17,7 +17,8 @@ import { STATUS_LABEL, type Match } from '../lib/types';
 import { computeStandings, fmt, isValidScore, matchPoints, TARGET } from '../logic/scoring';
 import { gamesPossible } from '../logic/scheduler';
 import { formatLevel, formatPhone } from '../logic/profile';
-import { CourtPicker, formatDate, GameLine, nameOf, Team } from './shared';
+import { CopyButton, CourtPicker, formatDate, GameLine, nameOf, Team } from './shared';
+import { loadAdminPlayers, type AdminPlayer } from '../lib/api';
 
 type Tab = 'mijn' | 'ronde' | 'stand' | 'uitslagen' | 'deelnemers' | 'beheer';
 
@@ -574,10 +575,21 @@ function Admin({ data, reload }: { data: TournamentData; reload: () => void }) {
   const [name, setName] = useState(t.name);
   const [date, setDate] = useState(t.date);
   const [addId, setAddId] = useState('');
+  const [contacts, setContacts] = useState<Map<string, AdminPlayer>>(new Map());
+  useEffect(() => {
+    loadAdminPlayers()
+      .then((ps) => setContacts(new Map(ps.map((p) => [p.id, p]))))
+      .catch(() => setContacts(new Map()));
+  }, [data.registrations.length]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const { round, games } = currentRoundOf(data);
   const active = data.registrations.filter((r) => r.active);
+  const activeEmails = active.map((r) => contacts.get(r.player_id)?.email).filter(Boolean).join(', ');
+  const activePhones = active
+    .map((r) => contacts.get(r.player_id)?.phone ?? data.details.get(r.player_id)?.phone)
+    .filter(Boolean)
+    .join('\n');
   const notRegistered = [...data.profiles.values()]
     .filter((p) => !data.registrations.some((r) => r.player_id === p.id && r.active))
     .sort((a, b) => a.name.localeCompare(b.name));
@@ -690,7 +702,7 @@ function Admin({ data, reload }: { data: TournamentData; reload: () => void }) {
             {data.registrations.map((r) => (
               <tr key={r.player_id} className={r.active ? '' : 'dim'}>
                 <td>
-                  <PlayerInfo id={r.player_id} data={data} />
+                  <PlayerInfo id={r.player_id} data={data} email={contacts.get(r.player_id)?.email} />
                 </td>
                 <td>
                   <label className="check">
@@ -729,6 +741,10 @@ function Admin({ data, reload }: { data: TournamentData; reload: () => void }) {
             </button>
           </div>
         )}
+        <div className="row wrap">
+          <CopyButton text={activeEmails} label="Kopieer e-mailadressen" />
+          <CopyButton text={activePhones} label="Kopieer 06-nummers" />
+        </div>
         <p className="muted small">Spelers moeten eerst zelf een account hebben gemaakt.</p>
       </div>
 
@@ -765,7 +781,7 @@ function Admin({ data, reload }: { data: TournamentData; reload: () => void }) {
   );
 }
 
-function PlayerInfo({ id, data }: { id: string; data: TournamentData }) {
+function PlayerInfo({ id, data, email }: { id: string; data: TournamentData; email?: string }) {
   const d = data.details.get(id);
   return (
     <div className="pinfo">
@@ -777,6 +793,11 @@ function PlayerInfo({ id, data }: { id: string; data: TournamentData }) {
           {d.phone && (
             <a className="chip tel" href={`tel:${d.phone}`}>
               {formatPhone(d.phone)}
+            </a>
+          )}
+          {email && (
+            <a className="chip tel" href={`mailto:${email}`}>
+              {email}
             </a>
           )}
         </div>

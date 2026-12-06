@@ -5,17 +5,19 @@ import { AuthScreen, NewPasswordScreen } from './pages/Auth';
 import { TournamentList } from './pages/TournamentList';
 import { TournamentView } from './pages/TournamentView';
 import { History } from './pages/History';
+import { Players } from './pages/Players';
 import { CompleteProfileScreen } from './pages/ProfileFields';
 import { loadMyDetails } from './lib/api';
 import { detailsComplete, type PlayerDetails } from './lib/types';
 import { APP_NAME, DONATION, SPIRIT } from './lib/brand';
 
-type Route = { name: 'list' } | { name: 'tournament'; id: string } | { name: 'history' };
+type Route = { name: 'list' } | { name: 'tournament'; id: string } | { name: 'history' } | { name: 'players' };
 
 function parseHash(): Route {
   const h = window.location.hash.replace(/^#\/?/, '');
   if (h.startsWith('t/')) return { name: 'tournament', id: h.slice(2) };
   if (h === 'historie') return { name: 'history' };
+  if (h === 'spelers') return { name: 'players' };
   return { name: 'list' };
 }
 
@@ -94,12 +96,17 @@ export default function App() {
           </span>
         </a>
         <nav>
-          <a href="#/" className={route.name !== 'history' ? 'active' : ''}>
+          <a href="#/" className={route.name === 'list' || route.name === 'tournament' ? 'active' : ''}>
             Toernooien
           </a>
           <a href="#/historie" className={route.name === 'history' ? 'active' : ''}>
-            Mijn profiel
+            <span className="hide-sm">Mijn </span>profiel
           </a>
+          {isAdmin && (
+            <a href="#/spelers" className={route.name === 'players' ? 'active' : ''}>
+              Spelers
+            </a>
+          )}
         </nav>
       </header>
       <main className="page">
@@ -107,6 +114,7 @@ export default function App() {
         {route.name === 'tournament' && (
           <TournamentView key={route.id} id={route.id} me={me} isAdmin={isAdmin} />
         )}
+        {route.name === 'players' && isAdmin && <Players />}
         {route.name === 'history' && <History me={me} email={session.user.email ?? ''} isAdmin={isAdmin} />}
       </main>
       <footer className="footer">

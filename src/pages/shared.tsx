@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { Match, Profile } from '../lib/types';
 
 export function formatDate(iso: string): string {
@@ -65,5 +66,23 @@ export function GameLine({
       </div>
       {!scored && <span className="badge running">bezig</span>}
     </div>
+  );
+}
+
+export function CopyButton({ text, label }: { text: string; label: string }) {
+  const [done, setDone] = useState(false);
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      window.prompt('Kopieer deze tekst:', text);
+    }
+    setDone(true);
+    setTimeout(() => setDone(false), 1800);
+  }
+  return (
+    <button type="button" className="btn" disabled={!text} onClick={copy}>
+      {done ? 'Gekopieerd ✓' : label}
+    </button>
   );
 }

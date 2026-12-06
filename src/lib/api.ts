@@ -133,3 +133,19 @@ export async function loadMyDetails(userId: string): Promise<PlayerDetails | nul
 export async function saveMyDetails(d: PlayerDetails) {
   must(await supabase.from('player_details').upsert({ ...d, updated_at: new Date().toISOString() }));
 }
+
+export interface AdminPlayer {
+  id: string;
+  name: string;
+  email: string;
+  phone: string | null;
+  member: boolean | null;
+  level: number | string | null;
+  note: string | null;
+  created_at: string;
+}
+
+/** Alle spelers met e-mail en gegevens. Alleen voor de beheerder. */
+export async function loadAdminPlayers(): Promise<AdminPlayer[]> {
+  return must(await supabase.rpc('admin_players')) as AdminPlayer[];
+}
