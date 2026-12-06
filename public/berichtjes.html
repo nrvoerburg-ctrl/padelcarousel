@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Berichtjes na de poll</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: praktisch hulpmiddel, rustig, snel door te klikken
+   IDEA: een afvinklijst naast de baan: wie heb ik al gehad
+   PICTURE: de lijst zelf met één grote knop "stuur volgende"
+   COLOUR and TYPE: clubgroen, limoen als accent (padelbal), Inter
+   LAYOUT: links plakken + bericht, rechts de lijst; op telefoon onder elkaar */
+:root{color-scheme:light dark;--bg:light-dark(#f3f5f1,#0e1712);--card:light-dark(#fff,#16231b);--ink:light-dark(#1b2420,#e8efe9);--muted:light-dark(#66726a,#9fb0a5);--line:light-dark(#e1e7e0,#26362c);--green:#0f5132;--lime:#d7f25c;--wa:#1fa855}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--green);color:#fff;padding:26px max(5vw,16px) 22px}
+header h1{margin:0;font-size:clamp(28px,4vw,40px);line-height:1.05;text-wrap:balance}
+header p{margin:6px 0 0;opacity:.9;max-width:60ch}
+.wrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:20px;padding:20px max(5vw,16px) 40px;max-width:1240px;margin:0 auto}
+@media(max-width:820px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px}
+.card h2{font-size:17px;margin:0 0 8px}
+.step{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--lime);color:var(--green);font-weight:800;font-size:14px;margin-right:8px}
+textarea,input[type=text]{width:100%;font:16px/1.45 Inter,system-ui,sans-serif;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+textarea:focus,input:focus,button:focus-visible,a:focus-visible{outline:2px solid var(--lime);outline-offset:1px}
+.hint{color:var(--muted);font-size:14px;margin:6px 0 0}
+details.hint summary{cursor:pointer;color:var(--ink);font-weight:600}
+details.hint ol{margin:6px 0 0;padding-left:20px}
+.btn{font:600 15px Inter,system-ui,sans-serif;min-height:44px;padding:10px 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.btn.primary{background:var(--green);border-color:var(--green);color:#fff}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.opt{display:flex;gap:10px;align-items:flex-start;padding:8px 0;cursor:pointer}.opt input{width:20px;height:20px;margin-top:3px;accent-color:var(--green)}.opt small{color:var(--muted)}
+.go{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:60px;border-radius:12px;background:var(--wa);color:#fff;font-weight:800;font-size:18px;text-decoration:none;margin:4px 0 6px}
+.go[aria-disabled=true]{background:var(--line);color:var(--muted);pointer-events:none}
+kbd{font:600 13px Inter,sans-serif;border:1px solid currentColor;border-radius:5px;padding:1px 6px;opacity:.85}
+.preview{background:light-dark(#e7f6dc,#1d3326);border-radius:10px 10px 10px 2px;padding:10px 12px;font-size:15px;white-space:pre-wrap;margin-top:10px}
+</style>
+<header>
+  <h1>Berichtjes na de poll</h1>
+  <p>Plak de stemmers uit WhatsApp, schrijf één bericht, en stuur iedereen met één tik een persoonlijk appje. Jij drukt telkens zelf op verzenden.</p>
+</header>
+
+<div class="wrap">
+  <section>
+    <div class="card">
+      <h2><span class="step">1</span>Plak de stemmers</h2>
+      <textarea id="paste" rows="8" placeholder="+31 6 12345678&#10;~Sanne&#10;06-87654321 Joost"></textarea>
+      <details class="hint">
+        <summary>Hoe kopieer ik de stemmers?</summary>
+        <ol>
+          <li>Open in WhatsApp Web de groep en klik bij de poll op <b>Stemmen bekijken</b>.</li>
+          <li>Selecteer met de muis de lijst met namen en nummers en druk op Ctrl+C.</li>
+          <li>Plak hier met Ctrl+V. Je kunt ook gewoon nummers typen, één per regel.</li>
+        </ol>
+        <p>Let op: van mensen die in je telefoon staan, toont WhatsApp alleen de naam en geen nummer. Die vind je hieronder bij "zonder nummer".</p>
+      </details>
+      <div class="row">
+        <button class="btn primary" id="parse">Lijst maken</button>
+        <button class="btn" id="clear">Leegmaken</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2><span class="step">2</span>Schrijf je bericht</h2>
+      <textarea id="msg" rows="6"></textarea>
+      <p class="hint">Gebruik <b>{naam}</b> voor de voornaam. Ontbreekt de naam, dan valt het woord gewoon weg.</p>
+      <div class="preview" id="preview"></div>
+    </div>
+
+    <div class="card">
+      <h2>Openen in</h2>
+      <label class="opt"><input type="radio" name="mode" value="app"> <span><b>WhatsApp-app op deze computer</b> (snelst)<br><small>Gratis WhatsApp voor Windows uit de Microsoft Store. Het gesprek opent direct, zonder te laden.</small></span></label>
+      <label class="opt"><input type="radio" name="mode" value="web"> <span><b>WhatsApp Web</b><br><small>Langzamer: WhatsApp Web laadt bij elk bericht opnieuw.</small></span></label>
+    </div>
+  </section>
+
+<style>
+.listhead{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.count{font-size:clamp(30px,5vw,44px);font-weight:800;line-height:1;color:var(--green)}
+:root[data-theme=dark] .count{color:var(--lime)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .count{color:var(--lime)}}
+.bar{height:10px;border-radius:999px;background:var(--line);overflow:hidden;margin:12px 0}
+.bar i{display:block;height:100%;background:var(--wa);width:0;transition:width .3s}
+.batch{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:4px 0 14px}
+.batch a{display:flex;flex-direction:column;justify-content:center;min-height:64px;border-radius:12px;background:var(--wa);color:#fff;text-decoration:none;padding:8px 12px;font-weight:800}
+.batch a small{font-weight:400;opacity:.9;font-size:13px}
+.batch a.done{background:var(--line);color:var(--muted)}
+.batchtitle{font-weight:600;margin-top:4px}
+.people{list-style:none;margin:0;padding:0}
+.people li{display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.people li.sent{opacity:.55}
+.people input[type=checkbox]{width:22px;height:22px;accent-color:var(--wa)}
+.people .name{border:none;padding:4px 0;font-weight:600;background:transparent}
+.people .num{font-size:13px;color:var(--muted);white-space:nowrap}
+.people a{white-space:nowrap;text-decoration:none;font-weight:600;color:var(--wa);border:1px solid var(--wa);border-radius:10px;padding:8px 12px;min-height:40px;display:inline-flex;align-items:center}
+.empty{color:var(--muted);padding:24px 0;text-align:center}
+.nonum{margin-top:14px;font-size:14px;color:var(--muted)}
+</style>
+  <section>
+    <div class="card">
+      <div class="listhead">
+        <div>
+          <h2><span class="step">3</span>Versturen</h2>
+          <div class="count" id="count">0 van 0</div>
+          <div class="hint">verstuurd</div>
+        </div>
+        <button class="btn" id="reset">Vinkjes wissen</button>
+      </div>
+      <div class="bar"><i id="bar"></i></div>
+      <a class="go" id="go" aria-disabled="true">Open volgende</a>
+      <p class="hint" style="margin:0 0 12px">Of druk op de <kbd>spatiebalk</kbd>. Werkwijze: spatie → WhatsApp opent met het bericht → <kbd>Enter</kbd> om te versturen → <kbd>Alt</kbd>+<kbd>Tab</kbd> terug → spatie.</p>
+      <div class="batchtitle" id="batchtitle">Volgende 5</div>
+      <div class="batch" id="batch"></div>
+      <ul class="people" id="people"><li class="empty">Nog geen nummers. Plak de stemmers links en klik op "Lijst maken".</li></ul>
+      <div class="nonum" id="nonum"></div>
+      <p class="hint">De eerste keer vraagt je browser of hij WhatsApp mag openen: vink "Altijd toestaan" aan, dan vraagt hij het daarna niet meer. Wat je hebt geopend, wordt automatisch afgevinkt.</p>
+    </div>
+  </section>
+</div>
+
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('wapoll-' + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('wapoll-' + k, JSON.stringify(v)); } catch {} },
+};
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+const DEFAULT_MSG = 'Hoi {naam}! Dank je wel voor je stem in de poll in de Padel Toss-groep.\n\nJe kunt je nu inschrijven via https://padelcarousel.vercel.app : maak een account aan en schrijf je in voor het toernooi.\n\nTot op de baan!\nNiels';
+
+let people = store.get('people', []);   // [{num, name}]
+let sent = store.get('sent', {});       // {num: true}
+let unnamed = store.get('unnamed', []);
+let batch = store.get('batch', []);
+let mode = store.get('mode', 'app');
+document.querySelectorAll('input[name=mode]').forEach((r) => {
+  r.checked = r.value === mode;
+  r.addEventListener('change', () => { mode = r.value; store.set('mode', mode); render(); });
+});
+$('msg').value = store.get('msg', DEFAULT_MSG);
+
+function normalize(raw) {
+  const plus = /^\s*(\+|00)/.test(raw);
+  let d = raw.replace(/\D/g, '');
+  if (d.startsWith('00')) d = d.slice(2);
+  else if (!plus && d.startsWith('0')) d = '31' + d.slice(1);
+  if (d.startsWith('310')) d = '31' + d.slice(3);
+  return d.length >= 10 && d.length <= 15 ? d : null;
+}
+function pretty(d) {
+  return d.startsWith('316') && d.length === 11 ? `06 ${d.slice(3, 7)} ${d.slice(7)}` : '+' + d;
+}
+const NUM_RE = /(\+|00)?\d[\d\s\-().]{7,}\d/;
+const isNoise = (l) => !l || /^\d{1,2}:\d{2}$/.test(l) || /^(vandaag|gisteren|today|yesterday|jij|you|stemmen bekijken|view votes)\b/i.test(l) || /\b(stem|stemmen|votes?)$/i.test(l) || /^\d{1,2}[-/]\d{1,2}([-/]\d{2,4})?(,? \d{1,2}:\d{2})?$/.test(l);
+
+function parse(text) {
+  const lines = text.split(/\r?\n/).map((l) => l.trim());
+  const found = new Map();
+  const names = [];
+  lines.forEach((line, i) => {
+    const m = line.match(NUM_RE);
+    if (!m) {
+      if (!isNoise(line) && !line.startsWith('~')) names.push(line);
+      return;
+    }
+    const num = normalize(m[0]);
+    if (!num || found.has(num)) return;
+    let name = line.replace(m[0], '').replace(/^[~\s\-:]+|[\s\-:]+$/g, '');
+    if (!name) {
+      const near = [lines[i + 1], lines[i - 1]].find((l) => l && l.startsWith('~'));
+      if (near) name = near.replace(/^~\s*/, '');
+    }
+    found.set(num, name.slice(0, 40));
+  });
+  return { list: [...found].map(([num, name]) => ({ num, name })), names: [...new Set(names)].slice(0, 80) };
+}
+
+function firstName(n) { return (n || '').trim().split(/\s+/)[0] || ''; }
+function compose(person) {
+  return $('msg').value
+    .replace(/\{naam\}/gi, firstName(person.name))
+    .replace(/ +([!,.?])/g, '$1')
+    .replace(/  +/g, ' ');
+}
+const link = (p) => mode === 'app'
+  ? `whatsapp://send?phone=${p.num}&text=${encodeURIComponent(compose(p))}`
+  : `https://web.whatsapp.com/send?phone=${p.num}&text=${encodeURIComponent(compose(p))}`;
+const target = () => (mode === 'app' ? '_self' : 'whatsapp-web');
+
+function render() {
+  const ul = $('people');
+  if (!people.length) {
+    ul.innerHTML = '<li class="empty">Nog geen nummers. Plak de stemmers links en klik op "Lijst maken".</li>';
+  } else {
+    ul.innerHTML = people.map((p, i) => `
+      <li class="${sent[p.num] ? 'sent' : ''}">
+        <input type="checkbox" data-i="${i}" ${sent[p.num] ? 'checked' : ''} aria-label="Verstuurd">
+        <div><input type="text" class="name" data-n="${i}" value="${esc(p.name)}" placeholder="naam (optioneel)"><div class="num">${esc(pretty(p.num))}</div></div>
+        <a href="${esc(link(p))}" target="${target()}" rel="noopener" data-go="${i}">WhatsApp</a>
+      </li>`).join('');
+  }
+  const done = people.filter((p) => sent[p.num]).length;
+  $('count').textContent = `${done} van ${people.length}`;
+  $('bar').style.width = people.length ? (done / people.length) * 100 + '%' : '0';
+  // Blok van 5: blijft staan tot alle vijf zijn aangetikt
+  let open = batch.filter((n) => people.some((p) => p.num === n));
+  if (!open.length || open.every((n) => sent[n])) {
+    batch = people.filter((p) => !sent[p.num]).slice(0, 5).map((p) => p.num);
+    store.set('batch', batch);
+    open = batch;
+  }
+  const bp = open.map((n) => people.find((p) => p.num === n));
+  $('batch').innerHTML = bp.map((p) => `<a href="${esc(link(p))}" target="${target()}" rel="noopener" data-num="${esc(p.num)}" class="${sent[p.num] ? 'done' : ''}">${esc(p.name ? firstName(p.name) : 'WhatsApp')}<small>${esc(pretty(p.num))}${sent[p.num] ? ' · verstuurd' : ''}</small></a>`).join('');
+  const left = people.filter((p) => !sent[p.num]).length;
+  const nxt = people.find((p) => !sent[p.num]);
+  const go = $('go');
+  if (nxt) {
+    go.href = link(nxt); go.target = target(); go.dataset.num = nxt.num;
+    go.textContent = `Open volgende: ${nxt.name ? firstName(nxt.name) : pretty(nxt.num)}`;
+    go.setAttribute('aria-disabled', 'false');
+  } else {
+    go.removeAttribute('href'); go.dataset.num = '';
+    go.textContent = people.length ? 'Iedereen heeft een bericht' : 'Open volgende';
+    go.setAttribute('aria-disabled', 'true');
+  }
+  $('batchtitle').textContent = !people.length ? 'Volgende 5' : left ? `Volgende ${bp.filter((p) => !sent[p.num]).length} (nog ${left} te gaan)` : 'Iedereen heeft een bericht';
+  $('nonum').textContent = unnamed.length
+    ? `Regels zonder nummer, controleer even: ${unnamed.join(', ')}. Dit zijn vaak mensen die als contact in je telefoon staan (WhatsApp toont dan alleen de naam), of de naam van een stemoptie. Wil je ze meenemen, typ dan hun nummer achter de naam in het plakvak.`
+    : '';
+  const sample = people[0] || { name: 'Sanne', num: '' };
+  $('preview').textContent = compose(sample);
+}
+
+function markSent(num) {
+  sent[num] = true;
+  store.set('sent', sent);
+  setTimeout(render, 300);
+}
+
+$('parse').addEventListener('click', () => {
+  const { list, names } = parse($('paste').value);
+  const known = new Map(people.map((p) => [p.num, p]));
+  list.forEach((p) => { if (!known.has(p.num)) known.set(p.num, p); else if (p.name && !known.get(p.num).name) known.get(p.num).name = p.name; });
+  people = [...known.values()];
+  unnamed = names;
+  store.set('people', people);
+  store.set('unnamed', unnamed);
+  render();
+});
+$('clear').addEventListener('click', () => {
+  people = []; unnamed = []; $('paste').value = '';
+  store.set('people', people); store.set('unnamed', unnamed);
+  render();
+});
+$('reset').addEventListener('click', () => { sent = {}; store.set('sent', sent); render(); });
+$('msg').addEventListener('input', () => { store.set('msg', $('msg').value); render(); });
+$('go').addEventListener('click', (e) => { const n = e.currentTarget.dataset.num; if (n) markSent(n); });
+document.addEventListener('keydown', (e) => {
+  if (e.code !== 'Space' || e.repeat) return;
+  const t = e.target;
+  if (t && (t.tagName === 'TEXTAREA' || t.tagName === 'INPUT' || t.isContentEditable)) return;
+  e.preventDefault();
+  $('go').click();
+});
+$('batch').addEventListener('click', (e) => { const a = e.target.closest('a[data-num]'); if (a) markSent(a.dataset.num); });
+$('people').addEventListener('click', (e) => {
+  const go = e.target.closest('[data-go]');
+  if (go) markSent(people[+go.dataset.go].num);
+});
+$('people').addEventListener('change', (e) => {
+  const cb = e.target.closest('input[type=checkbox]');
+  if (cb) { const n = people[+cb.dataset.i].num; if (cb.checked) sent[n] = true; else delete sent[n]; store.set('sent', sent); render(); }
+});
+$('people').addEventListener('input', (e) => {
+  const inp = e.target.closest('.name');
+  if (inp) { people[+inp.dataset.n].name = inp.value; store.set('people', people); }
+});
+$('people').addEventListener('focusout', (e) => { if (e.target.closest('.name')) render(); });
+render();
+}
+</script>
+</body>
+</html>
