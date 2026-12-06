@@ -48,3 +48,15 @@ export const STATUS_LABEL: Record<Status, string> = {
   running: 'Bezig',
   finished: 'Afgelopen',
 };
+
+export interface PlayerDetails {
+  id: string;
+  phone: string | null;
+  member: boolean | null;
+  level: number | string | null;
+  note: string | null;
+}
+
+export function detailsComplete(d: PlayerDetails | null | undefined): boolean {
+  return !!d && !!d.phone && d.member !== null && d.level !== null && d.level !== undefined;
+}

@@ -16,6 +16,7 @@ import { errorText, supabase } from '../lib/supabase';
 import { STATUS_LABEL, type Match } from '../lib/types';
 import { computeStandings, fmt, isValidScore, matchPoints, TARGET } from '../logic/scoring';
 import { gamesPossible } from '../logic/scheduler';
+import { formatLevel, formatPhone } from '../logic/profile';
 import { CourtPicker, formatDate, GameLine, nameOf, Team } from './shared';
 
 type Tab = 'mijn' | 'ronde' | 'stand' | 'uitslagen' | 'deelnemers' | 'beheer';
@@ -188,7 +189,6 @@ function MyRegistration({ data, me, reload }: { data: TournamentData; me: string
         {active ? (
           <>
             <b>Je doet mee</b>
-            {reg?.paid ? <span className="badge paid">betaald</span> : <span className="badge unpaid">nog niet betaald</span>}
           </>
         ) : reg ? (
           <b>{t.status === 'running' ? 'Je bent gestopt' : 'Je bent uitgeschreven'}</b>
@@ -578,7 +578,6 @@ function Admin({ data, reload }: { data: TournamentData; reload: () => void }) {
   const [error, setError] = useState('');
   const { round, games } = currentRoundOf(data);
   const active = data.registrations.filter((r) => r.active);
-  const paidCount = active.filter((r) => r.paid).length;
   const notRegistered = [...data.profiles.values()]
     .filter((p) => !data.registrations.some((r) => r.player_id === p.id && r.active))
     .sort((a, b) => a.name.localeCompare(b.name));
@@ -681,23 +680,14 @@ function Admin({ data, reload }: { data: TournamentData; reload: () => void }) {
 
       <div className="card">
         <h3>
-          Deelnemers · {active.length} actief · {paidCount} betaald
+          Deelnemers · {active.length} doen mee
         </h3>
         <table className="admintable">
           <tbody>
             {data.registrations.map((r) => (
               <tr key={r.player_id} className={r.active ? '' : 'dim'}>
-                <td>{nameOf(data.profiles, r.player_id)}</td>
                 <td>
-                  <label className="check">
-                    <input
-                      type="checkbox"
-                      checked={r.paid}
-                      disabled={busy}
-                      onChange={(e) => run(() => adminUpdateRegistration(t.id, r.player_id, { paid: e.target.checked }))}
-                    />
-                    betaald
-                  </label>
+                  <PlayerInfo id={r.player_id} data={data} />
                 </td>
                 <td>
                   <label className="check">
@@ -768,6 +758,29 @@ function Admin({ data, reload }: { data: TournamentData; reload: () => void }) {
           Toernooi verwijderen
         </button>
       </div>
+    </div>
+  );
+}
+
+function PlayerInfo({ id, data }: { id: string; data: TournamentData }) {
+  const d = data.details.get(id);
+  return (
+    <div className="pinfo">
+      <b>{nameOf(data.profiles, id)}</b>
+      {d ? (
+        <div className="pmeta">
+          <span className="chip">niv. {formatLevel(d.level)}</span>
+          <span className={`chip ${d.member ? 'yes' : ''}`}>{d.member === null ? 'lid ?' : d.member ? 'lid Pim Mulier' : 'geen lid'}</span>
+          {d.phone && (
+            <a className="chip tel" href={`tel:${d.phone}`}>
+              {formatPhone(d.phone)}
+            </a>
+          )}
+        </div>
+      ) : (
+        <div className="muted small">geen gegevens ingevuld</div>
+      )}
+      {d?.note && <div className="pnote">“{d.note}”</div>}
     </div>
   );
 }

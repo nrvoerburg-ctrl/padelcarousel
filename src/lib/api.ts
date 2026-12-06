@@ -1,5 +1,5 @@
 import { supabase } from './supabase';
-import type { Match, Profile, Registration, Round, Tournament } from './types';
+import type { Match, PlayerDetails, Profile, Registration, Round, Tournament } from './types';
 import { planRound } from '../logic/scheduler';
 
 function must<T>(res: { data: T | null; error: unknown }): T {
@@ -13,15 +13,17 @@ export interface TournamentData {
   rounds: Round[];
   matches: Match[];
   profiles: Map<string, Profile>;
+  details: Map<string, PlayerDetails>; // alleen eigen gegevens, of alles voor de beheerder
 }
 
 export async function loadTournament(id: string): Promise<TournamentData> {
-  const [t, regs, rounds, matches, profiles] = await Promise.all([
+  const [t, regs, rounds, matches, profiles, details] = await Promise.all([
     supabase.from('tournaments').select('*').eq('id', id).maybeSingle(),
     supabase.from('registrations').select('*').eq('tournament_id', id).order('created_at'),
     supabase.from('rounds').select('*').eq('tournament_id', id).order('number'),
     supabase.from('matches').select('*').eq('tournament_id', id).order('court'),
     supabase.from('profiles').select('id,name'),
+    supabase.from('player_details').select('*'),
   ]);
   return {
     tournament: must(t) as Tournament | null,
@@ -29,6 +31,8 @@ export async function loadTournament(id: string): Promise<TournamentData> {
     rounds: must(rounds) as Round[],
     matches: must(matches) as Match[],
     profiles: new Map((must(profiles) as Profile[]).map((p) => [p.id, p])),
+    // Als de profiel-update nog niet in de database staat, gewoon doorgaan zonder.
+    details: new Map(((details.error ? [] : details.data) as PlayerDetails[]).map((d) => [d.id, d])),
   };
 }
 
@@ -118,4 +122,14 @@ export async function finishTournament(d: TournamentData) {
 
 export async function updateMyName(userId: string, name: string) {
   must(await supabase.from('profiles').update({ name }).eq('id', userId));
+}
+
+export async function loadMyDetails(userId: string): Promise<PlayerDetails | null | 'unavailable'> {
+  const res = await supabase.from('player_details').select('*').eq('id', userId).maybeSingle();
+  if (res.error) return 'unavailable';
+  return res.data as PlayerDetails | null;
+}
+
+export async function saveMyDetails(d: PlayerDetails) {
+  must(await supabase.from('player_details').upsert({ ...d, updated_at: new Date().toISOString() }));
 }

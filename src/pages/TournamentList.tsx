@@ -3,6 +3,7 @@ import { createTournament } from '../lib/api';
 import { errorText, supabase } from '../lib/supabase';
 import { STATUS_LABEL, type Registration, type Tournament } from '../lib/types';
 import { CourtPicker, formatDate } from './shared';
+import { APP_NAME, DONATION, PHOTOS, SPIRIT, TAGLINE } from '../lib/brand';
 
 export function TournamentList({ me, isAdmin }: { me: string; isAdmin: boolean }) {
   const [tournaments, setTournaments] = useState<Tournament[]>([]);
@@ -65,8 +66,16 @@ export function TournamentList({ me, isAdmin }: { me: string; isAdmin: boolean }
 
   return (
     <div>
+      <section className="banner" style={{ backgroundImage: `url(${PHOTOS.rackets})` }}>
+        <div className="banner-inner">
+          <h1>{APP_NAME}</h1>
+          <p>{TAGLINE}</p>
+          <p className="spirit">{SPIRIT}</p>
+          <span className="pill">{DONATION}</span>
+        </div>
+      </section>
       <div className="row between">
-        <h1>Toernooien</h1>
+        <h2 className="section-title">Toernooien</h2>
         {isAdmin && (
           <button className="btn" onClick={() => setShowForm((s) => !s)}>
             {showForm ? 'Sluiten' : '+ Nieuw toernooi'}
@@ -93,6 +102,11 @@ export function TournamentList({ me, isAdmin }: { me: string; isAdmin: boolean }
           <div className="stack">{past.map(card)}</div>
         </>
       )}
+      <div className="photostrip" aria-hidden>
+        <img src={PHOTOS.speler} alt="" loading="lazy" />
+        <img src={PHOTOS.net} alt="" loading="lazy" />
+        <img src={PHOTOS.hero} alt="" loading="lazy" />
+      </div>
     </div>
   );
 }

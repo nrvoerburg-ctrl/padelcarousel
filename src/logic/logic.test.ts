@@ -131,3 +131,26 @@ describe('indeling', () => {
     expect(Date.now() - t).toBeLessThan(5000);
   });
 });
+
+import { formatLevel, formatPhone, isValidLevel, normalizePhone } from './profile';
+
+describe('profiel', () => {
+  it('06-nummers', () => {
+    expect(normalizePhone('0612345678')).toBe('0612345678');
+    expect(normalizePhone('06-1234 5678')).toBe('0612345678');
+    expect(normalizePhone('+31 6 12345678')).toBe('0612345678');
+    expect(normalizePhone('+31 (0)6 1234 5678')).toBe('0612345678');
+    expect(normalizePhone('0031612345678')).toBe('0612345678');
+    expect(normalizePhone('020 1234567')).toBeNull();
+    expect(normalizePhone('06123')).toBeNull();
+    expect(formatPhone('0612345678')).toBe('06 1234 5678');
+  });
+  it('niveau', () => {
+    expect(isValidLevel(5)).toBe(true);
+    expect(isValidLevel(6.5)).toBe(true);
+    expect(isValidLevel(8)).toBe(true);
+    expect(isValidLevel(8.5)).toBe(false);
+    expect(isValidLevel(6.3)).toBe(false);
+    expect(formatLevel('7.0')).toBe('7,0');
+  });
+});

@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react';
-import { updateMyName } from '../lib/api';
+import { loadMyDetails, saveMyDetails, updateMyName } from '../lib/api';
+import { emptyForm, ProfileFields, toDetails, validateForm, type ProfileForm } from './ProfileFields';
+import { formatLevel, formatPhone } from '../logic/profile';
+import type { PlayerDetails } from '../lib/types';
 import { errorText, supabase } from '../lib/supabase';
 import type { Match, Profile, Registration, Round, Tournament } from '../lib/types';
 import { computeStandings, fmt, matchPoints } from '../logic/scoring';
@@ -58,7 +61,7 @@ export function History({ me, email }: { me: string; email: string }) {
 
   return (
     <div>
-      <h1>Mijn historie</h1>
+      <h1>Mijn profiel</h1>
       <NameCard me={me} email={email} current={d.profiles.get(me)?.name ?? ''} onSaved={load} />
 
       <div className="stats">
@@ -80,6 +83,7 @@ export function History({ me, email }: { me: string; email: string }) {
         </div>
       </div>
 
+      <h2>Mijn historie</h2>
       {myTournaments.length === 0 && <div className="card muted">Je hebt nog geen wedstrijden gespeeld.</div>}
 
       <div className="stack">
@@ -156,44 +160,88 @@ export function History({ me, email }: { me: string; email: string }) {
 function NameCard({ me, email, current, onSaved }: { me: string; email: string; current: string; onSaved: () => void }) {
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(current);
+  const [details, setDetails] = useState<PlayerDetails | null>(null);
+  const [form, setForm] = useState<ProfileForm>(emptyForm());
   const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    loadMyDetails(me).then((d) => setDetails(d === 'unavailable' ? null : d));
+  }, [me]);
+
+  function startEdit() {
+    setName(current);
+    setForm(emptyForm(details));
+    setError('');
+    setEditing(true);
+  }
 
   async function save() {
+    if (name.trim().length < 2) return setError('Vul je naam in.');
+    const problem = validateForm(form);
+    if (problem) return setError(problem);
+    setBusy(true);
     try {
+      const d = toDetails(me, form);
       await updateMyName(me, name.trim());
+      await saveMyDetails(d);
+      setDetails(d);
       setEditing(false);
       onSaved();
     } catch (e) {
       setError(errorText(e));
+    } finally {
+      setBusy(false);
     }
   }
 
-  return (
-    <div className="card row between wrap">
-      {editing ? (
-        <div className="row grow">
+  if (editing) {
+    return (
+      <div className="card form">
+        <label>
+          Naam
           <input value={name} onChange={(e) => setName(e.target.value)} maxLength={40} />
-          <button className="btn primary" disabled={name.trim().length < 2} onClick={save}>
+        </label>
+        <ProfileFields value={form} onChange={setForm} />
+        {error && <div className="alert error">{error}</div>}
+        <div className="row">
+          <button className="btn primary" disabled={busy} onClick={save}>
             Opslaan
           </button>
+          <button className="link" onClick={() => setEditing(false)}>
+            Annuleren
+          </button>
         </div>
-      ) : (
+      </div>
+    );
+  }
+
+  return (
+    <div className="card profilecard">
+      <div className="row between wrap">
         <div>
-          <b>{current}</b>
+          <b className="pname">{current}</b>
           <div className="muted small">{email}</div>
         </div>
-      )}
-      <div className="row">
-        {!editing && (
-          <button className="link" onClick={() => { setName(current); setEditing(true); }}>
-            Naam wijzigen
+        <div className="row">
+          <button className="link" onClick={startEdit}>
+            Gegevens wijzigen
           </button>
-        )}
-        <button className="link" onClick={() => supabase.auth.signOut()}>
-          Uitloggen
-        </button>
+          <button className="link" onClick={() => supabase.auth.signOut()}>
+            Uitloggen
+          </button>
+        </div>
       </div>
-      {error && <div className="alert error">{error}</div>}
+      {details && (
+        <div className="pmeta">
+          <span className="chip">niveau {formatLevel(details.level)}</span>
+          <span className={`chip ${details.member ? 'yes' : ''}`}>
+            {details.member ? 'lid Pim Mulier' : 'geen lid Pim Mulier'}
+          </span>
+          {details.phone && <span className="chip">{formatPhone(details.phone)}</span>}
+        </div>
+      )}
+      {details?.note && <div className="pnote">“{details.note}”</div>}
     </div>
   );
 }

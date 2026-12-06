@@ -161,3 +161,73 @@ tr.mine td { background: #f4fbf5; font-weight: 700; }
   .plist { columns: 1; }
   .vs { grid-template-columns: 1fr; }
 }
+
+/* ---------- Uitstraling: foto's en merk ---------- */
+.brand { line-height: 1.1; }
+.brand-small { font-weight: 400; opacity: 0.8; }
+.eyebrow { display: inline-flex; align-items: center; gap: 8px; text-transform: uppercase; letter-spacing: 0.12em; font-size: 0.72rem; font-weight: 700; color: var(--lime); }
+.spirit { font-weight: 700; color: var(--lime); }
+
+.hero-photo {
+  position: relative; min-height: 340px; display: flex; align-items: flex-end;
+  background-size: cover; background-position: center 35%;
+  color: white;
+}
+.hero-photo::before {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(180deg, rgba(15, 81, 50, 0.15) 0%, rgba(10, 45, 28, 0.55) 45%, rgba(8, 36, 22, 0.92) 100%);
+}
+.hero-inner { position: relative; max-width: 420px; margin: 0 auto; width: 100%; padding: 24px 16px 22px; }
+.hero-inner h1 { font-size: 2rem; line-height: 1.1; margin: 8px 0 8px; letter-spacing: -0.01em; }
+.hero-inner p { margin: 4px 0; opacity: 0.95; }
+.auth .auth-body { margin-top: -6px; padding-top: 18px; }
+.auth .segmented { margin-bottom: 4px; }
+.donation { margin-top: 14px; }
+
+.banner {
+  position: relative; border-radius: 18px; overflow: hidden; margin: 4px 0 18px;
+  background-size: cover; background-position: center; color: white; min-height: 200px; display: flex; align-items: flex-end;
+}
+.banner::before { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, rgba(8, 36, 22, 0.92) 0%, rgba(15, 81, 50, 0.72) 55%, rgba(15, 81, 50, 0.15) 100%); }
+.banner-inner { position: relative; padding: 20px; max-width: 460px; }
+.banner-inner h1 { font-size: 1.6rem; margin: 0 0 6px; line-height: 1.15; }
+.banner-inner p { margin: 2px 0; }
+.pill { display: inline-block; margin-top: 10px; background: var(--lime); color: var(--green); font-weight: 700; font-size: 0.8rem; padding: 5px 10px; border-radius: 999px; }
+.section-title { margin: 6px 0; font-size: 1.3rem; }
+
+.photohead { border-radius: 18px; overflow: hidden; background-size: cover; background-position: center; position: relative; min-height: 130px; display: flex; align-items: flex-end; color: white; margin-bottom: 6px; }
+.photohead::before { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(8, 36, 22, 0.2), rgba(8, 36, 22, 0.88)); }
+.photohead > div { position: relative; padding: 16px; }
+.photohead h1 { margin: 4px 0 0; }
+
+.photostrip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 28px; }
+.photostrip img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 12px; display: block; }
+
+.footer { max-width: 720px; margin: 0 auto; padding: 8px 16px 40px; color: var(--muted); font-size: 0.82rem; text-align: center; }
+
+/* ---------- Profielvelden ---------- */
+textarea { font: inherit; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; resize: vertical; font-weight: 400; }
+textarea:focus { outline: 2px solid var(--lime); border-color: var(--green-2); }
+.segmented.yesno { max-width: 220px; margin-top: 2px; }
+.levelvalue { font-size: 1.4rem; font-weight: 800; color: var(--green); min-width: 3ch; text-align: right; }
+.slider { -webkit-appearance: none; appearance: none; width: 100%; height: 8px; padding: 0; border: none; border-radius: 999px; background: linear-gradient(90deg, #cfe9d6, var(--green)); outline: none; margin: 10px 0 2px; }
+.slider::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 28px; border-radius: 50%; background: var(--lime); border: 3px solid var(--green); cursor: pointer; box-shadow: 0 1px 3px rgba(0,0,0,.2); }
+.slider::-moz-range-thumb { width: 24px; height: 24px; border-radius: 50%; background: var(--lime); border: 3px solid var(--green); cursor: pointer; }
+.ticks { display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--muted); font-weight: 400; padding: 0 6px; }
+
+.pinfo b { display: block; }
+.pmeta { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.chip { display: inline-block; font-size: 0.75rem; padding: 2px 8px; border-radius: 999px; background: #eef1ec; color: var(--muted); text-decoration: none; white-space: nowrap; }
+.chip.yes { background: var(--ok-bg); color: var(--green); }
+.chip.tel { background: #e3f0ff; color: #1d4f91; }
+.pnote { font-size: 0.85rem; color: var(--text); font-style: italic; margin-top: 4px; }
+.profilecard .pname { font-size: 1.1rem; }
+.profilecard .pmeta { margin-top: 10px; }
+
+@media (max-width: 420px) {
+  .brand { font-size: 0.92rem; }
+  .brand-small { display: none; }
+  .hero-photo { min-height: 300px; }
+}
+
+.admintable .check { white-space: nowrap; }

@@ -1,4 +1,6 @@
-# PadelCarousel
+# Niels Padel Carousel
+
+Padeltoernooitjes voor semi-gevorderde padellers. Fanatisme & gezelligheid staan centraal.
 
 Simpele webapp voor informele padel-toernooimiddagen van de club. Wisselende partners, live schema per baan, scores invoeren via de telefoon.
 
@@ -20,7 +22,9 @@ Simpele webapp voor informele padel-toernooimiddagen van de club. Wisselende par
 7. Spelers kunnen tussentijds stoppen (**Ik stop ermee**) of weer instromen. Dat geldt vanaf de volgende ronde.
 8. Beheerder sluit af met **Toernooi afsluiten**. Rondes waarin nog niets gespeeld is, worden opgeruimd.
 
-Als beheerder kun je ook scores corrigeren (tab Uitslagen), het betaald-vinkje zetten, banen wijzigen en de huidige ronde opnieuw indelen zolang er nog geen score in staat.
+Bij het aanmaken van een account vullen spelers hun 06-nummer, lidmaatschap van Pim Mulier, niveau (5 t/m 8, stappen van 0,5) en eventuele opmerkingen in. Die gegevens zijn alleen zichtbaar voor de speler zelf en de beheerder (tabblad Beheer → Deelnemers).
+
+Als beheerder kun je ook scores corrigeren (tab Uitslagen), banen wijzigen en de huidige ronde opnieuw indelen zolang er nog geen score in staat.
 
 ## Eenmalige installatie
 
@@ -28,6 +32,7 @@ Als beheerder kun je ook scores corrigeren (tab Uitslagen), het betaald-vinkje z
 
 1. Open je project in [Supabase](https://supabase.com/dashboard).
 2. Ga naar **SQL Editor → New query**, plak de inhoud van `supabase/schema.sql` en klik **Run**.
+   Doe daarna hetzelfde met elk bestand in `supabase/migrations/`, op volgorde (bijv. `002_spelersprofiel.sql`).
 3. Ga naar **Authentication → Sign In / Providers → Email** en zet **Confirm email** uit. Dan kunnen spelers direct na het aanmaken van hun account inloggen. De ingebouwde mailservice van Supabase verstuurt maar heel weinig mails per uur, dus anders loop je vast als veel mensen tegelijk een account maken.
 4. Ga naar **Project Settings → API Keys** en noteer de **Project URL** en de **Publishable key** (of de *anon public key*).
 
