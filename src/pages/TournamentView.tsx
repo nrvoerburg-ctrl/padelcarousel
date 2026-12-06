@@ -618,6 +618,9 @@ function Admin({ data, reload }: { data: TournamentData; reload: () => void }) {
             >
               Start toernooi
             </button>
+            {active.length < 4 && (
+              <p className="muted small">Je hebt minimaal 4 ingeschreven deelnemers nodig om te starten.</p>
+            )}
           </>
         )}
         {t.status === 'running' && (

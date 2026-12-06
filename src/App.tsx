@@ -107,7 +107,7 @@ export default function App() {
         {route.name === 'tournament' && (
           <TournamentView key={route.id} id={route.id} me={me} isAdmin={isAdmin} />
         )}
-        {route.name === 'history' && <History me={me} email={session.user.email ?? ''} />}
+        {route.name === 'history' && <History me={me} email={session.user.email ?? ''} isAdmin={isAdmin} />}
       </main>
       <footer className="footer">
         <b>{APP_NAME}</b> · {SPIRIT} {DONATION}

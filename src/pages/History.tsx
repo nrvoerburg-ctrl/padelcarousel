@@ -16,7 +16,7 @@ interface Loaded {
   profiles: Map<string, Profile>;
 }
 
-export function History({ me, email }: { me: string; email: string }) {
+export function History({ me, email, isAdmin }: { me: string; email: string; isAdmin: boolean }) {
   const [d, setD] = useState<Loaded | null>(null);
   const [error, setError] = useState('');
   const [open, setOpen] = useState<string | null>(null);
@@ -62,7 +62,7 @@ export function History({ me, email }: { me: string; email: string }) {
   return (
     <div>
       <h1>Mijn profiel</h1>
-      <NameCard me={me} email={email} current={d.profiles.get(me)?.name ?? ''} onSaved={load} />
+      <NameCard me={me} email={email} isAdmin={isAdmin} current={d.profiles.get(me)?.name ?? ''} onSaved={load} />
 
       <div className="stats">
         <div className="stat">
@@ -157,7 +157,7 @@ export function History({ me, email }: { me: string; email: string }) {
   );
 }
 
-function NameCard({ me, email, current, onSaved }: { me: string; email: string; current: string; onSaved: () => void }) {
+function NameCard({ me, email, isAdmin, current, onSaved }: { me: string; email: string; isAdmin: boolean; current: string; onSaved: () => void }) {
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(current);
   const [details, setDetails] = useState<PlayerDetails | null>(null);
@@ -221,6 +221,7 @@ function NameCard({ me, email, current, onSaved }: { me: string; email: string; 
       <div className="row between wrap">
         <div>
           <b className="pname">{current}</b>
+          {isAdmin && <span className="badge me">beheerder</span>}
           <div className="muted small">{email}</div>
         </div>
         <div className="row">
