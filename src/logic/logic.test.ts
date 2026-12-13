@@ -154,3 +154,22 @@ describe('profiel', () => {
     expect(formatLevel('7.0')).toBe('7,0');
   });
 });
+
+import { contactName, toGoogleCsv } from './contacts';
+
+describe('Google Contacten export', () => {
+  it('zet PM PC achter de naam', () => {
+    expect(contactName('Paul Moonen')).toEqual({ full: 'Paul Moonen PM PC', given: 'Paul', family: 'Moonen PM PC' });
+    expect(contactName('Sanne')).toEqual({ full: 'Sanne PM PC', given: 'Sanne', family: 'PM PC' });
+  });
+  it('maakt een geldige CSV', () => {
+    const csv = toGoogleCsv([
+      { name: 'Eméli "E" van Dam', email: 'e@x.nl', phone: '0612345678', member: true, level: '6.5' },
+      { name: 'Bob', email: 'b@x.nl', phone: null, member: null, level: null },
+    ]);
+    const lines = csv.replace('﻿', '').trim().split('\r\n');
+    expect(lines[0]).toBe('Name,Given Name,Family Name,Group Membership,E-mail 1 - Type,E-mail 1 - Value,Phone 1 - Type,Phone 1 - Value,Notes');
+    expect(lines[1]).toBe('"Eméli ""E"" van Dam PM PC",Eméli,"""E"" van Dam PM PC",Padel Carousel ::: * myContacts,Home,e@x.nl,Mobile,+31 6 1234 5678,Niveau 6,5 · lid Pim Mulier'.replace('Niveau 6,5 · lid Pim Mulier', '"Niveau 6,5 · lid Pim Mulier"'));
+    expect(lines[2]).toBe('Bob PM PC,Bob,PM PC,Padel Carousel ::: * myContacts,Home,b@x.nl,,,');
+  });
+});
