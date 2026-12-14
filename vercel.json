@@ -1,0 +1,6 @@
+{
+  "crons": [
+    { "path": "/api/keepalive?run=ochtend", "schedule": "17 6 * * *" },
+    { "path": "/api/keepalive?run=avond", "schedule": "17 18 * * *" }
+  ]
+}

@@ -69,3 +69,11 @@ npm test                     # test indeling en puntentelling
 - `src/logic/scoring.ts`: puntentelling en stand
 - `src/pages/`: schermen
 - `supabase/schema.sql`: tabellen, rechten en databasefuncties
+
+## Oefenversie
+
+Op `/demo/` (bijv. https://padelcarousel.vercel.app/demo/) staat dezelfde app met nepspelers die alleen in je browser bestaan. Niets komt in de echte database. Bovenin kies je als welke speler je kijkt, laat je de andere banen automatisch invullen of begin je opnieuw.
+
+## Database wakker houden
+
+`api/keepalive.js` wordt twee keer per dag door Vercel aangeroepen (zie `vercel.json`) en spreekt de database kort aan, zodat Supabase het gratis project niet pauzeert.
