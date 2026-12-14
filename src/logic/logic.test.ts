@@ -173,3 +173,62 @@ describe('Google Contacten export', () => {
     expect(lines[2]).toBe('Bob PM PC,Bob,PM PC,Padel Carousel ::: * myContacts,Home,b@x.nl,,,');
   });
 });
+
+import { computeRatings, levelStrength } from './ranking';
+
+describe('indeling op niveau en punten', () => {
+  it('niveau 5 is sterkst', () => {
+    expect(levelStrength(5)).toBeGreaterThan(levelStrength(8));
+    expect(levelStrength(null)).toBe(levelStrength(6.5));
+  });
+
+  it('ronde 1: gelijk niveau speelt tegen elkaar', () => {
+    const players = Array.from({ length: 16 }, (_, i) => `p${i}`);
+    // p0..p3 niveau 5, p4..p7 niveau 6, p8..p11 niveau 7, p12..p15 niveau 8
+    const levels = new Map(players.map((p, i) => [p, 5 + Math.floor(i / 4)]));
+    const ratings = computeRatings(players, [], [], levels);
+    const plan = planRound({ players, courts: [1, 2, 3, 4], history: [], rounds: [], ratings, rng: seeded(5) });
+    for (const g of plan.games) {
+      const lv = [g.a1, g.a2, g.b1, g.b2].map((p) => levels.get(p)!);
+      expect(new Set(lv).size).toBe(1);
+    }
+  });
+
+  it('daarna: spelers met veel punten tegen elkaar, zonder dezelfde partner', () => {
+    const rng = seeded(9);
+    const players = Array.from({ length: 16 }, (_, i) => `p${i}`);
+    const levels = new Map(players.map((p) => [p, 6.5]));
+    // vaste sterkte: lager nummer wint altijd
+    const skill = (p: string) => -Number(p.slice(1));
+    const history: (PastGame & { score_a: number | null; score_b: number | null })[] = [];
+    const rounds: PastRound[] = [];
+    let spreadSum = 0;
+    for (let r = 1; r <= 6; r++) {
+      const ratings = computeRatings(players, history, rounds, levels);
+      const plan = planRound({ players, courts: [1, 2, 3, 4], history, rounds, ratings, rng });
+      rounds.push({ number: r, sitouts: plan.sitouts });
+      for (const g of plan.games) {
+        const a = skill(g.a1) + skill(g.a2), b = skill(g.b1) + skill(g.b2);
+        history.push({ ...g, score_a: a > b ? 21 : 15, score_b: a > b ? 15 : 21 });
+        if (r >= 3) {
+          const order = Object.entries(ratings).sort((x, y) => y[1] - x[1]).map(([id]) => id);
+          const rs = [g.a1, g.a2, g.b1, g.b2].map((p) => order.indexOf(p));
+          spreadSum += Math.max(...rs) - Math.min(...rs);
+        }
+      }
+    }
+    // groepjes liggen dicht bij elkaar in de stand (gemiddelde spreiding klein)
+    expect(spreadSum / (4 * 4)).toBeLessThan(6);
+    const pairs = new Map<string, number>();
+    for (const g of history) for (const pr of [[g.a1, g.a2], [g.b1, g.b2]].map((x) => x.sort().join('|'))) pairs.set(pr, (pairs.get(pr) ?? 0) + 1);
+    expect(Math.max(...pairs.values())).toBe(1);
+  });
+
+  it('wie nog niet speelde, krijgt de punten van spelers met hetzelfde niveau', () => {
+    const m = [{ a1: 'a', a2: 'b', b1: 'c', b2: 'd', score_a: 21, score_b: 10 }];
+    const levels = new Map<string, number | null>([['a', 5], ['b', 5], ['c', 8], ['d', 8], ['e', 5], ['f', 8]]);
+    const r = computeRatings(['a', 'b', 'c', 'd', 'e', 'f'], m, [{ sitouts: ['e', 'f'] }], levels);
+    expect(r.e).toBeGreaterThan(r.f);
+    expect(Math.round(r.e)).toBe(31);
+  });
+});

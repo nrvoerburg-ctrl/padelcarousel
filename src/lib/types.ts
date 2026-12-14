@@ -19,6 +19,7 @@ export interface Registration {
   player_id: string;
   active: boolean;
   paid: boolean;
+  paused?: boolean; // slaat de volgende ronde over (update 005)
   created_at: string;
 }
 
@@ -27,6 +28,7 @@ export interface Round {
   tournament_id: string;
   number: number;
   sitouts: string[];
+  rested?: string[]; // vrijwillig overgeslagen (update 005)
 }
 
 export interface Match {

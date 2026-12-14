@@ -100,7 +100,8 @@ export default function App() {
             Toernooien
           </a>
           <a href="#/historie" className={route.name === 'history' ? 'active' : ''}>
-            <span className="hide-sm">Mijn </span>profiel
+            <span className="hide-sm">Mijn profiel</span>
+            <span className="show-sm">Profiel</span>
           </a>
           {isAdmin && (
             <a href="#/spelers" className={route.name === 'players' ? 'active' : ''}>

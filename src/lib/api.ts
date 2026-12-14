@@ -1,6 +1,7 @@
 import { supabase } from './supabase';
 import type { Match, PlayerDetails, Profile, Registration, Round, Tournament } from './types';
 import { planRound } from '../logic/scheduler';
+import { computeRatings } from '../logic/ranking';
 
 function must<T>(res: { data: T | null; error: unknown }): T {
   if (res.error) throw res.error;
@@ -44,27 +45,82 @@ export async function submitScore(matchId: string, a: number | null, b: number |
   must(await supabase.rpc('submit_score', { m: matchId, sa: a, sb: b }));
 }
 
+function levelsOf(d: TournamentData): Map<string, number | null> {
+  return new Map([...d.details.values()].map((x) => [x.id, x.level == null || x.level === '' ? null : Number(x.level)]));
+}
+
+/** Rondes zoals de uitzit-verdeling ze moet zien: vrijwillig overslaan telt niet als 'moeten uitzitten'. */
+function forcedRounds(d: TournamentData) {
+  return d.rounds.map((r) => ({ number: r.number, sitouts: r.sitouts.filter((s) => !(r.rested ?? []).includes(s)) }));
+}
+
 /** Maakt de volgende ronde aan. Geeft false terug als iemand anders hem al maakte. */
 export async function generateNextRound(d: TournamentData): Promise<boolean> {
   const t = d.tournament;
   if (!t || t.status !== 'running') return false;
-  const players = d.registrations.filter((r) => r.active).map((r) => r.player_id);
+  const active = d.registrations.filter((r) => r.active);
+  const players = active.filter((r) => !r.paused).map((r) => r.player_id);
+  const rested = active.filter((r) => r.paused).map((r) => r.player_id);
+  const ratings = computeRatings(players, d.matches, d.rounds, levelsOf(d));
   const plan = planRound({
     players,
     courts: t.courts,
     history: d.matches,
-    rounds: d.rounds,
+    rounds: forcedRounds(d),
+    ratings,
   });
   if (plan.games.length === 0) return false;
   const next = d.rounds.reduce((m, r) => Math.max(m, r.number), 0) + 1;
-  const res = await supabase.rpc('create_round', {
+  const args: Record<string, unknown> = {
     t: t.id,
     num: next,
-    sitouts: plan.sitouts,
+    sitouts: [...plan.sitouts, ...rested],
     games: plan.games,
-  });
+  };
+  if (rested.length) args.rested = rested;
+  const res = await supabase.rpc('create_round', args);
   if (res.error) throw res.error;
   return res.data !== null;
+}
+
+export async function setPause(tournamentId: string, want: boolean) {
+  must(await supabase.rpc('set_pause', { t: tournamentId, want }));
+}
+
+/**
+ * Beheer: zet vrije banen in de lopende ronde direct in met spelers die deze ronde
+ * (gedwongen) uitzitten. Geeft het aantal extra wedstrijden terug.
+ */
+export async function startOnFreeCourts(d: TournamentData): Promise<number> {
+  const t = d.tournament!;
+  const round = d.rounds.reduce<Round | null>((b, r) => (!b || r.number > b.number ? r : b), null);
+  if (!round) return 0;
+  const used = new Set(d.matches.filter((m) => m.round_id === round.id).map((m) => m.court));
+  const free = t.courts.filter((c) => !used.has(c)).sort((a, b) => a - b);
+  const activeIds = new Set(d.registrations.filter((r) => r.active && !r.paused).map((r) => r.player_id));
+  const rested = new Set(round.rested ?? []);
+  let pool = round.sitouts.filter((id) => activeIds.has(id) && !rested.has(id));
+  // wie het vaakst moest uitzitten, gaat eerst
+  const times = new Map<string, number>();
+  for (const r of forcedRounds(d)) for (const id of r.sitouts) times.set(id, (times.get(id) ?? 0) + 1);
+  pool.sort((a, b) => (times.get(b) ?? 0) - (times.get(a) ?? 0));
+  const n = Math.min(free.length, Math.floor(pool.length / 4));
+  if (n === 0) return 0;
+  const chosen = pool.slice(0, n * 4);
+  const ratings = computeRatings(chosen, d.matches, d.rounds, levelsOf(d));
+  const plan = planRound({ players: chosen, courts: free.slice(0, n), history: d.matches, rounds: [], ratings });
+  for (const g of plan.games) {
+    must(await supabase.from('matches').insert({ round_id: round.id, tournament_id: t.id, ...g }));
+  }
+  const nowPlaying = new Set(plan.games.flatMap((g) => [g.a1, g.a2, g.b1, g.b2]));
+  must(
+    await supabase
+      .from('rounds')
+      .update({ sitouts: round.sitouts.filter((id) => !nowPlaying.has(id)) })
+      .eq('id', round.id),
+  );
+  pool = pool.filter((id) => !nowPlaying.has(id));
+  return plan.games.length;
 }
 
 // ---------- Beheer ----------------------------------------------------
@@ -86,7 +142,7 @@ export async function deleteTournament(id: string) {
 export async function adminUpdateRegistration(
   tournamentId: string,
   playerId: string,
-  patch: Partial<Pick<Registration, 'paid' | 'active'>>,
+  patch: Partial<Pick<Registration, 'paid' | 'active' | 'paused'>>,
 ) {
   must(
     await supabase

@@ -7,8 +7,10 @@ import {
   finishTournament,
   generateNextRound,
   loadTournament,
+  setPause,
   setRegistration,
   submitScore,
+  startOnFreeCourts,
   updateTournament,
   type TournamentData,
 } from '../lib/api';
@@ -75,13 +77,17 @@ export function TournamentView({ id, me, isAdmin }: Props) {
   useEffect(() => {
     if (!data?.tournament || data.tournament.status !== 'running') return;
     const t = data.tournament;
-    const active = data.registrations.filter((r) => r.active).map((r) => r.player_id);
+    const activeRegs = data.registrations.filter((r) => r.active);
+    const active = activeRegs.map((r) => r.player_id);
+    const playing = activeRegs.filter((r) => !r.paused).map((r) => r.player_id);
     const amIn = isAdmin || active.includes(me);
     if (!amIn) return;
+    // Ronde 1 maakt de beheerder (die kent ieders niveau)
+    if (data.rounds.length === 0 && !isAdmin) return;
     if (data.matches.some((m) => m.score_a == null)) return;
-    if (gamesPossible(active.length, t.courts.length) === 0) return;
+    if (gamesPossible(playing.length, t.courts.length) === 0) return;
     const next = data.rounds.reduce((m, r) => Math.max(m, r.number), 0) + 1;
-    const key = `${next}|${[...active].sort().join(',')}|${t.courts.join(',')}`;
+    const key = `${next}|${[...playing].sort().join(',')}|${t.courts.join(',')}`;
     if (tried.current === key) return;
     const handle = setTimeout(async () => {
       tried.current = key;
@@ -91,7 +97,7 @@ export function TournamentView({ id, me, isAdmin }: Props) {
         setError(errorText(e));
       }
       load();
-    }, 200 + Math.random() * 1200);
+    }, isAdmin ? 200 + Math.random() * 400 : 2500 + Math.random() * 1500);
     return () => clearTimeout(handle);
   }, [data, isAdmin, me, load]);
 
@@ -150,9 +156,14 @@ export function TournamentView({ id, me, isAdmin }: Props) {
         ))}
       </div>
 
-      {currentTab === 'mijn' && <MyMatch data={data} me={me} reload={load} registered={!!myReg?.active} />}
+      {currentTab === 'mijn' && (
+        <>
+          <MyMatch data={data} me={me} reload={load} registered={!!myReg?.active} />
+          <Standings data={data} me={me} title="Klassement" />
+        </>
+      )}
       {currentTab === 'ronde' && <CurrentRound data={data} me={me} />}
-      {currentTab === 'stand' && <Standings data={data} me={me} />}
+      {currentTab === 'stand' && <Standings data={data} me={me} title="Klassement" />}
       {currentTab === 'uitslagen' && <Results data={data} me={me} isAdmin={isAdmin} reload={load} />}
       {currentTab === 'deelnemers' && <Participants data={data} me={me} />}
       {currentTab === 'beheer' && isAdmin && <Admin data={data} reload={load} />}
@@ -168,13 +179,13 @@ function MyRegistration({ data, me, reload }: { data: TournamentData; me: string
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   if (t.status === 'finished') return null;
+  const running = t.status === 'running';
 
-  async function change(want: boolean) {
-    if (!want && t.status === 'running' && !confirm('Weet je zeker dat je stopt? Je wordt niet meer ingedeeld.')) return;
+  async function run(fn: () => Promise<unknown>) {
     setBusy(true);
     setError('');
     try {
-      await setRegistration(t.id, want);
+      await fn();
       reload();
     } catch (e) {
       setError(errorText(e));
@@ -183,30 +194,60 @@ function MyRegistration({ data, me, reload }: { data: TournamentData; me: string
     }
   }
 
+  function stop() {
+    if (!confirm('Definitief stoppen? Je wordt uitgeschreven, krijgt geen punten in het klassement en wordt niet meer ingedeeld.')) return;
+    run(() => setRegistration(t.id, false));
+  }
+
   const active = reg?.active;
+  const paused = !!reg?.paused;
+
+  if (running && reg && !active) {
+    return (
+      <div className="card regbar out">
+        <div>
+          <b>Je bent uitgeschreven voor dit toernooi</b>
+          <div className="muted small">Per ongeluk gestopt? Vraag de organisator om je terug te zetten.</div>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className={`card regbar ${active ? 'in' : ''}`}>
+    <div className={`card regbar ${active ? (paused ? 'paused' : 'in') : ''}`}>
       <div>
         {active ? (
-          <>
+          running && paused ? (
+            <>
+              <b>Je slaat de volgende ronde over</b>
+              <div className="muted small">Je krijgt daarvoor je gemiddelde punten. Daarna doe je vanzelf weer mee.</div>
+            </>
+          ) : (
             <b>Je doet mee</b>
-          </>
+          )
         ) : reg ? (
-          <b>{t.status === 'running' ? 'Je bent gestopt' : 'Je bent uitgeschreven'}</b>
+          <b>Je bent uitgeschreven</b>
         ) : (
           <b>Je bent nog niet ingeschreven</b>
         )}
         {error && <div className="alert error">{error}</div>}
       </div>
-      {active ? (
-        <button className="btn" disabled={busy} onClick={() => change(false)}>
-          {t.status === 'running' ? 'Ik stop ermee' : 'Uitschrijven'}
-        </button>
-      ) : (
-        <button className="btn primary" disabled={busy} onClick={() => change(true)}>
-          {reg && t.status === 'running' ? 'Weer meedoen' : 'Inschrijven'}
-        </button>
-      )}
+      <div className="regbtns">
+        {active && running && (
+          <button className="btn" disabled={busy} onClick={() => run(() => setPause(t.id, !paused))}>
+            {paused ? 'Toch meedoen' : 'Volgende ronde uitzitten'}
+          </button>
+        )}
+        {active ? (
+          <button className={`btn ${running ? 'danger' : ''}`} disabled={busy} onClick={() => (running ? stop() : run(() => setRegistration(t.id, false)))}>
+            {running ? 'Definitief stoppen' : 'Uitschrijven'}
+          </button>
+        ) : (
+          <button className="btn primary" disabled={busy} onClick={() => run(() => setRegistration(t.id, true))}>
+            Inschrijven
+          </button>
+        )}
+      </div>
     </div>
   );
 }
@@ -246,13 +287,14 @@ function MyMatch({
 
   if (!mine) {
     const sitting = round.sitouts.includes(me);
+    const rested = (round.rested ?? []).includes(me);
     return (
       <div className="card center bigmsg">
         <div className="roundno">Ronde {round.number}</div>
         {sitting ? (
           <>
             <div className="emoji">🪑</div>
-            <h2>Je zit deze ronde uit</h2>
+            <h2>{rested ? 'Je slaat deze ronde over' : 'Je zit deze ronde uit'}</h2>
             <p className="muted">Je krijgt hiervoor je gemiddelde punten van dit toernooi.</p>
           </>
         ) : registered ? (
@@ -403,21 +445,24 @@ function CurrentRound({ data, me }: { data: TournamentData; me: string }) {
   );
 }
 
-function Standings({ data, me }: { data: TournamentData; me: string }) {
-  const ids = data.registrations.map((r) => r.player_id);
-  const rows = computeStandings(ids, data.matches, data.rounds).filter((r) => r.played + r.sitouts > 0);
-  if (rows.length === 0) return <div className="card muted">Nog geen uitslagen.</div>;
+function Standings({ data, me, title }: { data: TournamentData; me: string; title?: string }) {
+  const activeIds = data.registrations.filter((r) => r.active).map((r) => r.player_id);
+  const activeSet = new Set(activeIds);
+  const stopped = data.registrations.filter((r) => !r.active && data.matches.some((m) => [m.a1, m.a2, m.b1, m.b2].includes(r.player_id)));
+  const rows = computeStandings(activeIds, data.matches, data.rounds).filter(
+    (r) => activeSet.has(r.playerId) && r.played + r.sitouts > 0,
+  );
+  const anyScored = data.matches.some((m) => m.score_a != null);
+  if (rows.length === 0 || !anyScored) return title ? null : <div className="card muted">Nog geen uitslagen.</div>;
   return (
     <div className="card tablewrap">
+      {title && <h2 className="cardtitle">{title}</h2>}
       <table className="standings">
         <thead>
           <tr>
             <th>#</th>
             <th>Naam</th>
-            <th title="Gespeeld">G</th>
-            <th title="Gewonnen">W</th>
-            <th title="Uitgezeten">U</th>
-            <th title="Gemiddeld per wedstrijd">Gem</th>
+            <th>Gespeeld</th>
             <th>Punten</th>
           </tr>
         </thead>
@@ -427,16 +472,18 @@ function Standings({ data, me }: { data: TournamentData; me: string }) {
               <td>{i + 1}</td>
               <td>{nameOf(data.profiles, r.playerId)}</td>
               <td>{r.played}</td>
-              <td>{r.wins}</td>
-              <td>{r.sitouts}</td>
-              <td>{fmt(r.average)}</td>
               <td>
-                <b>{fmt(r.total)}</b>
+                <b>{fmt(Math.round(r.total * 10) / 10)}</b>
               </td>
             </tr>
           ))}
         </tbody>
       </table>
+      {stopped.length > 0 && (
+        <p className="muted small">
+          Uitgeschreven (geen punten): {stopped.map((r) => nameOf(data.profiles, r.player_id)).join(', ')}
+        </p>
+      )}
       <p className="muted small">
         Gemaakte punten + 10 bij winst, −5 bij verlies (nooit onder 0). Uitzitten levert je gemiddelde op.
       </p>
@@ -554,6 +601,7 @@ function Participants({ data, me }: { data: TournamentData; me: string }) {
         {active.map((r) => (
           <li key={r.player_id} className={r.player_id === me ? 'mine' : ''}>
             {nameOf(data.profiles, r.player_id)}
+            {r.paused && data.tournament!.status === 'running' && <span className="badge">slaat ronde over</span>}
           </li>
         ))}
       </ol>
@@ -608,6 +656,12 @@ function Admin({ data, reload }: { data: TournamentData; reload: () => void }) {
   }
 
   const courtsChanged = courts.join() !== t.courts.join();
+  const roundOpen = t.status === 'running' && !!round && games.some((m) => m.score_a == null);
+  const usedCourts = new Set(games.map((m) => m.court));
+  const freeCourts = roundOpen ? t.courts.filter((c) => !usedCourts.has(c)) : [];
+  const activeFree = new Set(active.filter((r) => !r.paused).map((r) => r.player_id));
+  const waiting = round ? round.sitouts.filter((id) => activeFree.has(id) && !(round.rested ?? []).includes(id)) : [];
+  const extraPossible = Math.min(freeCourts.length, Math.floor(waiting.length / 4));
   const detailsChanged = name !== t.name || date !== t.date;
   const roundHasScores = games.some((m) => m.score_a != null);
 
@@ -690,7 +744,27 @@ function Admin({ data, reload }: { data: TournamentData; reload: () => void }) {
             Banen opslaan
           </button>
         )}
-        {t.status === 'running' && <p className="muted small">Wijzigingen gelden vanaf de volgende ronde.</p>}
+        {t.status === 'running' && (
+          <p className="muted small">
+            Je kunt banen tijdens het toernooi toevoegen of weghalen. De volgende ronde wordt met de nieuwe banen
+            ingedeeld.
+          </p>
+        )}
+        {extraPossible > 0 && !courtsChanged && (
+          <div className="callout">
+            <b>
+              {freeCourts.length === 1 ? `Baan ${freeCourts[0]} is vrij` : `Banen ${freeCourts.join(', ')} zijn vrij`} en{' '}
+              {waiting.length} spelers zitten deze ronde uit.
+            </b>
+            <button
+              className="btn primary block"
+              disabled={busy}
+              onClick={() => run(() => startOnFreeCourts(data))}
+            >
+              Nu {extraPossible === 1 ? 'een extra wedstrijd' : `${extraPossible} extra wedstrijden`} starten
+            </button>
+          </div>
+        )}
       </div>
 
       <div className="card">
@@ -703,6 +777,7 @@ function Admin({ data, reload }: { data: TournamentData; reload: () => void }) {
               <tr key={r.player_id} className={r.active ? '' : 'dim'}>
                 <td>
                   <PlayerInfo id={r.player_id} data={data} email={contacts.get(r.player_id)?.email} />
+                  {r.paused && t.status === 'running' && <span className="badge">slaat volgende ronde over</span>}
                 </td>
                 <td>
                   <label className="check">

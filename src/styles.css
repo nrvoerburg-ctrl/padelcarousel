@@ -240,10 +240,21 @@ input[type='search'] { width: 100%; }
 .levelbadge { background: var(--green); color: white; font-weight: 800; border-radius: 999px; padding: 2px 10px; font-size: 0.9rem; }
 
 .topbar nav a, .brand { white-space: nowrap; }
+.show-sm { display: none; }
 @media (max-width: 420px) {
   .hide-sm { display: none; }
+  .show-sm { display: inline; }
   .topbar { padding: 10px 12px; }
   .topbar nav { gap: 2px; }
   .topbar nav a { padding: 6px 8px; font-size: 0.82rem; }
   .brand { font-size: 0.88rem; gap: 6px; }
 }
+
+/* ---------- Uitzitten / stoppen / klassement ---------- */
+.regbtns { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.regbar.paused { border-color: #f0d58a; background: #fffbea; }
+.regbar.out { background: #f6f6f4; }
+.cardtitle { margin: 0 0 8px; font-size: 1.1rem; }
+.callout { margin-top: 12px; padding: 12px; border-radius: 12px; background: #f4fbf5; border: 1px solid #b9dcc2; display: grid; gap: 10px; }
+.plist .badge { margin-left: 6px; }
+@media (max-width: 520px) { .regbar { flex-direction: column; align-items: stretch; } .regbtns { justify-content: stretch; } .regbtns .btn { flex: 1; } }

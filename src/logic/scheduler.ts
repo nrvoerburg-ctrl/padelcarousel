@@ -30,6 +30,8 @@ export interface PlanInput {
   rounds: PastRound[];        // eerdere rondes (voor uitzitters)
   rng?: () => number;
   restarts?: number;
+  /** Speelsterkte per speler (hoger = sterker). Als gegeven, spelen gelijkwaardige spelers tegen elkaar. */
+  ratings?: Record<string, number>;
 }
 
 export interface Plan {
@@ -39,6 +41,8 @@ export interface Plan {
 
 const PARTNER_WEIGHT = 100;
 const OPPONENT_WEIGHT = 10;
+const SPREAD_WEIGHT = 25; // straf per plek dat een groepje verder uit elkaar ligt dan 4 opeenvolgende plekken
+const BALANCE_WEIGHT = 2; // straf voor ongelijke teams binnen een wedstrijd
 
 const key = (x: string, y: string) => (x < y ? `${x}|${y}` : `${y}|${x}`);
 
@@ -107,9 +111,26 @@ export function planRound(input: PlanInput): Plan {
   const pc = (x: string, y: string) => partner.get(key(x, y)) ?? 0;
   const oc = (x: string, y: string) => opponent.get(key(x, y)) ?? 0;
 
+  // Rangorde op sterkte (0 = sterkst). Gelijke sterkte: willekeurige volgorde.
+  const ratings = input.ratings;
+  const rank = new Map<string, number>();
+  if (ratings) {
+    shuffle(playing, rng)
+      .sort((x, y) => (ratings[y] ?? 0) - (ratings[x] ?? 0))
+      .forEach((id, i) => rank.set(id, i));
+  }
+  const rk = (id: string) => rank.get(id) ?? 0;
+
   const splitCost = ([a1, a2, b1, b2]: Split) =>
     PARTNER_WEIGHT * (pc(a1, a2) + pc(b1, b2)) +
-    OPPONENT_WEIGHT * (oc(a1, b1) + oc(a1, b2) + oc(a2, b1) + oc(a2, b2));
+    OPPONENT_WEIGHT * (oc(a1, b1) + oc(a1, b2) + oc(a2, b1) + oc(a2, b2)) +
+    (ratings ? BALANCE_WEIGHT * Math.abs(rk(a1) + rk(a2) - rk(b1) - rk(b2)) : 0);
+
+  const spreadCost = (g: string[]) => {
+    if (!ratings) return 0;
+    const rs = g.map(rk);
+    return SPREAD_WEIGHT * Math.max(0, Math.max(...rs) - Math.min(...rs) - 3);
+  };
 
   const bestSplit = (g: string[]): { split: Split; cost: number } => {
     const [p, q, r, s] = g;
@@ -127,7 +148,7 @@ export function planRound(input: PlanInput): Plan {
         bestCost = c;
       }
     }
-    return { split: best, cost: bestCost };
+    return { split: best, cost: bestCost + spreadCost(g) };
   };
 
   const restarts = input.restarts ?? 40;
@@ -135,7 +156,14 @@ export function planRound(input: PlanInput): Plan {
   let bestTotal = Infinity;
 
   for (let r = 0; r < restarts; r++) {
-    const order = shuffle(playing, rng);
+    // Met sterkte: begin bij de rangorde (met een klein beetje variatie per poging).
+    let order: string[];
+    if (ratings) {
+      const jit = new Map(playing.map((id) => [id, rk(id) + (r ? rng() * 1.5 : 0)]));
+      order = [...playing].sort((x, y) => jit.get(x)! - jit.get(y)!);
+    } else {
+      order = shuffle(playing, rng);
+    }
     const groups: string[][] = [];
     for (let i = 0; i < nGames; i++) groups.push(order.slice(i * 4, i * 4 + 4));
     const costs = groups.map((g) => bestSplit(g).cost);
@@ -171,7 +199,7 @@ export function planRound(input: PlanInput): Plan {
     if (total < bestTotal) {
       bestTotal = total;
       bestGroups = groups;
-      if (total === 0) break;
+      if (total === 0 && !ratings) break;
     }
   }
 
